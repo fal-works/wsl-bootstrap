@@ -9,22 +9,20 @@ source "$(dirname "${BASH_SOURCE[0]}")/../lib/logger.sh"
 log "=== WSL2 Configuration ==="
 
 # BLOCK: Configure WSL2 system behavior
-# PURPOSE: Optimize WSL environment for development by disabling Windows interop
-# DETAILS: Creates /etc/wsl.conf with two settings if no [interop] section exists already:
-#          - [interop] enabled=false: Disables running Windows programs (.exe) from WSL.
-#            Prevents accidental use of Windows tools when Linux versions are intended.
-#          - appendWindowsPath=false: Prevents Windows PATH from being added to WSL PATH.
+# PURPOSE: Prevent accidental use of Windows tools when Linux versions are intended
+# DETAILS: Creates /etc/wsl.conf with one setting if no [interop] section exists already:
+#          - [interop] appendWindowsPath=false: Prevents Windows PATH from being added to WSL PATH.
 #            Keeps Linux PATH clean and avoids conflicts with Windows programs.
 #          If an [interop] section already exists, the script skips changes and prints a note.
 #          Requires WSL restart to take effect.
-# IMPORTANCE: RECOMMENDED - Keeps environments properly separated and prevents confusion.
-#             Can be skipped if you intentionally want Windows<->Linux interop.
+# IMPORTANCE: RECOMMENDED - Keeps Linux and Windows tools separated and prevents confusion.
+#             Can be skipped if you intentionally want Windows programs on the WSL PATH.
 log "Configuring WSL2 system behavior..."
 
 # If an interop section already exists, leave it untouched
 if [ -f /etc/wsl.conf ] && sudo grep -q "^\[interop\]" /etc/wsl.conf; then
 	log "Existing [interop] section found in /etc/wsl.conf; skipping changes."
-	log "  Note: Update it manually if you want enabled=false and appendWindowsPath=false."
+	log "  Note: Update it manually if you want appendWindowsPath=false."
 	exit 0
 fi
 
@@ -40,7 +38,6 @@ tmp_file=$(mktemp)
 cat <<'EOF' >> "$tmp_file"
 
 [interop]
-enabled=false
 appendWindowsPath=false
 EOF
 
@@ -52,10 +49,6 @@ sudo chmod 644 /etc/wsl.conf
 log "Verifying wsl.conf configuration..."
 if ! sudo grep -q "^\[interop\]" /etc/wsl.conf; then
     error "[interop] section not found in /etc/wsl.conf"
-    exit 1
-fi
-if ! sudo grep -q "^enabled=false" /etc/wsl.conf; then
-    error "interop enabled=false not found in /etc/wsl.conf"
     exit 1
 fi
 if ! sudo grep -q "^appendWindowsPath=false" /etc/wsl.conf; then
